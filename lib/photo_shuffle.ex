@@ -6,7 +6,8 @@ defmodule PhotoShuffle do
   - Processing images from directories
   - Randomly selecting images from collections
   - Generating smart titles from filenames
-  - Assigning deterministic locations via hashing
+  - Extracting location data from EXIF metadata (GPS coordinates, location tags)
+  - Assigning deterministic fallback locations via hashing
   - Managing image metadata
 
   Perfect for portfolio sites, galleries, and any application that needs randomized image displays.
@@ -57,9 +58,21 @@ defmodule PhotoShuffle do
   ```
 
   If no locations are configured, PhotoShuffle uses a default set of Colorado locations.
+
+  ## API Design Philosophy
+
+  This library uses a pragmatic approach to return values:
+  - `process_images/3` returns `{:ok, list} | {:error, reason}` because file I/O can fail
+  - `shuffle_images/2`, `generate_title/1`, and `smart_location/2` return bare values
+    because they operate on in-memory data and cannot fail (they will raise on invalid input)
+  - This avoids unnecessary error tuple wrapping for operations that are guaranteed to succeed
+    with valid inputs
   """
 
   alias PhotoShuffle.Image
+  alias PhotoShuffle.Metadata
+
+  require Logger
 
   @file_system Application.compile_env(
                  :photo_shuffle,
@@ -252,23 +265,31 @@ defmodule PhotoShuffle do
   end
 
   @doc """
-  Assigns a deterministic location to an image based on its path.
+  Assigns a location to an image using EXIF metadata or deterministic hashing.
 
-  Uses a hash function to consistently map image paths to locations.
-  The same image path will always receive the same location, ensuring
-  consistency across page loads.
+  This function attempts to extract location information from the image's EXIF metadata
+  (GPS coordinates or location tags). If no EXIF location data is available, it falls
+  back to using a hash function to consistently map image paths to locations.
+
+  The fallback ensures the same image path always receives the same location,
+  providing consistency across page loads.
 
   ## Parameters
 
-    * `path` - The image path (used for hashing)
+    * `path` - The image file path (used for EXIF reading and hashing)
     * `_category` - The image category (reserved for future use)
 
   ## Returns
 
-    * A location string from the configured locations
+    * A location string from EXIF metadata or the configured locations list
 
   ## Examples
 
+      # With EXIF GPS data
+      iex> PhotoShuffle.smart_location("/path/to/photo_with_gps.jpg", "Windows")
+      "39.7392°N, 104.9903°W"  # Extracted from EXIF
+
+      # Without EXIF data - deterministic fallback
       iex> PhotoShuffle.smart_location("/path/to/IMG_5366.jpg", "Windows")
       "Denver"  # Always returns the same location for this path
 
@@ -278,7 +299,28 @@ defmodule PhotoShuffle do
   """
   @spec smart_location(String.t(), String.t()) :: String.t()
   def smart_location(path, _category) do
+    # Try to extract location from EXIF metadata first
+    case Metadata.extract_location(path) do
+      {:ok, location} ->
+        Logger.debug("Found EXIF location for #{path}: #{location}")
+        location
+
+      {:error, reason} ->
+        Logger.debug("No EXIF location for #{path} (#{reason}), using fallback")
+        fallback_location(path)
+    end
+  end
+
+  # Fallback to hash-based deterministic location
+  defp fallback_location(path) do
     locs = locations()
+
+    if length(locs) == 0 do
+      raise ArgumentError,
+            "PhotoShuffle locations list cannot be empty. " <>
+              "Please configure at least one location in your config.exs"
+    end
+
     # Hash the path to get a deterministic index
     hash = hash_path(path)
     index = rem(hash, length(locs))

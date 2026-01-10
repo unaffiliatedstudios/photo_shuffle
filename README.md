@@ -10,9 +10,9 @@ A lightweight Elixir library for managing and shuffling image collections with i
 
 - 🎲 **Random Shuffling** - Intelligently shuffle and select N images from collections
 - 📝 **Smart Titles** - Automatically generate human-readable titles from filenames
-- 📍 **Deterministic Locations** - Consistent location mapping via path hashing  
+- 📍 **EXIF Location Extraction** - Automatically extract GPS coordinates and location data from image metadata
+- 🔄 **Fallback Locations** - Deterministic location assignment via path hashing when EXIF data is unavailable
 - 🔌 **Pluggable File Systems** - Behaviour-based design for easy mocking and testing
-- ⚡ **Zero Runtime Dependencies** - Lightweight with no external runtime deps
 - 📚 **Comprehensive Documentation** - Full ExDoc coverage with examples
 
 ## Installation
@@ -90,10 +90,34 @@ config :photo_shuffle,
   file_system: PhotoShuffle.FileSystem.Local,
   locations: ["Denver", "Aurora", "Boulder", "Fort Collins"]
 
-# config/test.exs  
+# config/test.exs
 config :photo_shuffle,
   file_system: MyApp.PhotoShuffleFilesystemMock
 ```
+
+## Smart Location Detection
+
+PhotoShuffle automatically extracts location information from your images using a two-tier approach:
+
+### 1. EXIF Metadata (Primary)
+If your images contain GPS data or location tags in their EXIF metadata, PhotoShuffle will automatically extract and use this information:
+
+```elixir
+# Photo taken with smartphone or camera with GPS
+PhotoShuffle.smart_location("/photos/vacation.jpg", "Travel")
+# => "39.7392°N, 104.9903°W" (from GPS EXIF data)
+```
+
+### 2. Fallback Locations (Secondary)
+For images without EXIF location data (screenshots, downloaded images, etc.), PhotoShuffle uses a deterministic hash to assign consistent locations:
+
+```elixir
+# Photo without GPS data
+PhotoShuffle.smart_location("/photos/IMG_5366.jpg", "Windows")
+# => "Denver" (from configured locations list, always the same for this file)
+```
+
+This ensures all images get location data, whether they have EXIF metadata or not.
 
 ## Custom URL Builder
 

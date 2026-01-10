@@ -31,6 +31,9 @@ defmodule PhotoShuffle.MixProject do
 
   defp deps do
     [
+      # Runtime Dependencies
+      {:exexif, "~> 0.5.0"},
+
       # Development & Documentation
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
@@ -44,7 +47,7 @@ defmodule PhotoShuffle.MixProject do
   defp description do
     """
     A lightweight library for managing and shuffling image collections with intelligent metadata generation.
-    Perfect for portfolio sites, galleries, and randomized image displays.
+    Supports EXIF location extraction with configurable fallbacks. Perfect for portfolio sites, galleries, and randomized image displays.
     """
   end
 
@@ -69,6 +72,7 @@ defmodule PhotoShuffle.MixProject do
       extras: ["README.md", "CHANGELOG.md"],
       groups_for_modules: [
         "Core": [PhotoShuffle, PhotoShuffle.Image],
+        "Metadata": [PhotoShuffle.Metadata],
         "File System": [PhotoShuffle.FileSystemBehaviour, PhotoShuffle.FileSystem.Local]
       ]
     ]
