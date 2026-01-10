@@ -325,6 +325,22 @@ defmodule PhotoShuffle do
     |> abs()
   end
 
+  @doc """
+  Returns the atom :world.
+
+  A simple greeting function for testing purposes.
+
+  ## Examples
+
+      iex> PhotoShuffle.hello()
+      :world
+
+  """
+  @spec hello() :: :world
+  def hello do
+    :world
+  end
+
   # Private Functions
 
   defp build_image_url(image_path, base_url) do
