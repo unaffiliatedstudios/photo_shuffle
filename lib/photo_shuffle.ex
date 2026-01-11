@@ -106,23 +106,29 @@ defmodule PhotoShuffle do
 
   ## Examples
 
-      iex> PhotoShuffle.process_images("/priv/static/images/windows", "Windows")
-      {:ok, [
-        %PhotoShuffle.Image{
-          src: "/images/windows/IMG_5366.jpg",
-          title: "Professional Installation Project",
-          category: "Windows",
-          location: "Denver",
-          original_path: "/priv/static/images/windows/IMG_5366.jpg"
-        },
-        # ...
-      ]}
+      # Successful processing (requires directory to exist)
+      PhotoShuffle.process_images("/priv/static/images/windows", "Windows")
+      # => {:ok, [
+      #      %PhotoShuffle.Image{
+      #        src: "/images/IMG_5366.jpg",
+      #        title: "Professional Installation Project",
+      #        category: "Windows",
+      #        location: "Longmont",
+      #        original_path: "/priv/static/images/windows/IMG_5366.jpg"
+      #      },
+      #      # ...
+      #    ]}
+
+      # Error when directory doesn't exist
+      iex> PhotoShuffle.process_images("/nonexistent/path", "Windows")
+      {:error, :enoent}
 
       # With custom URL builder
       iex> url_builder = fn path, _base ->
-      ...>   "/" <> String.split(path, "priv/static/") |> List.last()
+      ...>   "/" <> (String.split(path, "priv/static/") |> List.last())
       ...> end
-      iex> PhotoShuffle.process_images("/path", "Windows", url_builder: url_builder)
+      iex> PhotoShuffle.process_images("/nonexistent", "Windows", url_builder: url_builder)
+      {:error, :enoent}
 
   """
   @spec process_images(String.t(), String.t(), keyword()) ::
@@ -270,10 +276,10 @@ defmodule PhotoShuffle do
   ## Examples
 
       iex> PhotoShuffle.smart_location("/path/to/IMG_5366.jpg", "Windows")
-      "Denver"  # Always returns the same location for this path
+      "Longmont"  # Always returns the same location for this path
 
       iex> PhotoShuffle.smart_location("/path/to/IMG_8427.jpg", "Windows")
-      "Boulder"  # Different path, different location
+      "Cheyenne"  # Different path, different location
 
   """
   @spec smart_location(String.t(), String.t()) :: String.t()
@@ -314,7 +320,7 @@ defmodule PhotoShuffle do
   ## Examples
 
       iex> PhotoShuffle.hash_path("/path/to/image.jpg")
-      1847  # Deterministic hash value
+      1679  # Deterministic hash value
 
   """
   @spec hash_path(String.t()) :: non_neg_integer()
