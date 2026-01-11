@@ -179,7 +179,11 @@ defmodule PhotoShuffle do
 
   ## Examples
 
-      iex> images = [%PhotoShuffle.Image{}, %PhotoShuffle.Image{}, %PhotoShuffle.Image{}]
+      iex> images = [
+      ...>   %PhotoShuffle.Image{src: "/img1.jpg", title: "Photo 1", category: "Windows"},
+      ...>   %PhotoShuffle.Image{src: "/img2.jpg", title: "Photo 2", category: "Windows"},
+      ...>   %PhotoShuffle.Image{src: "/img3.jpg", title: "Photo 3", category: "Windows"}
+      ...> ]
       iex> selected = PhotoShuffle.shuffle_images(images, 2)
       iex> length(selected)
       2
@@ -304,7 +308,7 @@ defmodule PhotoShuffle do
   ## Examples
 
       iex> PhotoShuffle.locations()
-      ["Denver", "Aurora", "Boulder", ...]
+      ["Denver", "Aurora", "Boulder", "Fort Collins", "Colorado Springs", "Adams County", "Arvada", "Broomfield", "Lakewood", "Westminster", "Thornton", "Centennial", "Longmont", "Cheyenne"]
 
   """
   @spec locations() :: [String.t()]
