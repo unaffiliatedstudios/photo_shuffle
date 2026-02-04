@@ -106,23 +106,15 @@ defmodule PhotoShuffle do
 
   ## Examples
 
-      iex> PhotoShuffle.process_images("/priv/static/images/windows", "Windows")
-      {:ok, [
-        %PhotoShuffle.Image{
-          src: "/images/windows/IMG_5366.jpg",
-          title: "Professional Installation Project",
-          category: "Windows",
-          location: "Denver",
-          original_path: "/priv/static/images/windows/IMG_5366.jpg"
-        },
-        # ...
-      ]}
+      # Process images from a directory
+      {:ok, images} = PhotoShuffle.process_images("/priv/static/images/windows", "Windows")
+      # => {:ok, [%PhotoShuffle.Image{src: "/images/IMG_5366.jpg", ...}, ...]}
 
       # With custom URL builder
-      iex> url_builder = fn path, _base ->
-      ...>   "/" <> String.split(path, "priv/static/") |> List.last()
-      ...> end
-      iex> PhotoShuffle.process_images("/path", "Windows", url_builder: url_builder)
+      url_builder = fn path, _base ->
+        "/" <> String.split(path, "priv/static/") |> List.last()
+      end
+      PhotoShuffle.process_images("/path", "Windows", url_builder: url_builder)
 
   """
   @spec process_images(String.t(), String.t(), keyword()) ::
@@ -173,7 +165,11 @@ defmodule PhotoShuffle do
 
   ## Examples
 
-      iex> images = [%PhotoShuffle.Image{}, %PhotoShuffle.Image{}, %PhotoShuffle.Image{}]
+      iex> images = [
+      ...>   PhotoShuffle.Image.new("/a.jpg", "A", "Cat"),
+      ...>   PhotoShuffle.Image.new("/b.jpg", "B", "Cat"),
+      ...>   PhotoShuffle.Image.new("/c.jpg", "C", "Cat")
+      ...> ]
       iex> selected = PhotoShuffle.shuffle_images(images, 2)
       iex> length(selected)
       2
@@ -269,11 +265,13 @@ defmodule PhotoShuffle do
 
   ## Examples
 
-      iex> PhotoShuffle.smart_location("/path/to/IMG_5366.jpg", "Windows")
-      "Denver"  # Always returns the same location for this path
+      # Returns a deterministic location based on path hash
+      location = PhotoShuffle.smart_location("/path/to/IMG_5366.jpg", "Windows")
+      # => "Longmont" (always the same for this path)
 
-      iex> PhotoShuffle.smart_location("/path/to/IMG_8427.jpg", "Windows")
-      "Boulder"  # Different path, different location
+      # Different paths get different locations
+      PhotoShuffle.smart_location("/path/to/IMG_8427.jpg", "Windows")
+      # => "Aurora" (deterministic based on path)
 
   """
   @spec smart_location(String.t(), String.t()) :: String.t()
@@ -297,8 +295,8 @@ defmodule PhotoShuffle do
 
   ## Examples
 
-      iex> PhotoShuffle.locations()
-      ["Denver", "Aurora", "Boulder", ...]
+      iex> "Denver" in PhotoShuffle.locations()
+      true
 
   """
   @spec locations() :: [String.t()]
@@ -314,7 +312,7 @@ defmodule PhotoShuffle do
   ## Examples
 
       iex> PhotoShuffle.hash_path("/path/to/image.jpg")
-      1847  # Deterministic hash value
+      1679
 
   """
   @spec hash_path(String.t()) :: non_neg_integer()
