@@ -1,7 +1,7 @@
 defmodule PhotoShuffle.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.2.0"
   @source_url "https://github.com/unaffiliatedstudios/photo_shuffle"
 
   def project do
@@ -43,8 +43,8 @@ defmodule PhotoShuffle.MixProject do
 
   defp description do
     """
-    A lightweight library for managing and shuffling image collections with intelligent metadata generation.
-    Perfect for portfolio sites, galleries, and randomized image displays.
+    Prepares image collections for presentation: finds images, generates titles and URLs,
+    attaches your own metadata, and shuffles the result. No runtime dependencies.
     """
   end
 
@@ -68,7 +68,7 @@ defmodule PhotoShuffle.MixProject do
       source_ref: "v#{@version}",
       extras: ["README.md", "CHANGELOG.md"],
       groups_for_modules: [
-        "Core": [PhotoShuffle, PhotoShuffle.Image],
+        Core: [PhotoShuffle, PhotoShuffle.Image],
         "File System": [PhotoShuffle.FileSystemBehaviour, PhotoShuffle.FileSystem.Local]
       ]
     ]
