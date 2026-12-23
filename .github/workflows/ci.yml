@@ -9,7 +9,8 @@ on:
 jobs:
   test:
     name: Test (Elixir ${{matrix.elixir}} / OTP ${{matrix.otp}})
-    runs-on: ubuntu-latest
+    # ubuntu-latest has no OTP 25 build, which Elixir 1.14 needs
+    runs-on: ubuntu-24.04
     env:
       # Leaves out dev-only dependencies: ex_doc needs a newer Elixir than 1.14
       MIX_ENV: test
