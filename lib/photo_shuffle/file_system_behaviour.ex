@@ -21,6 +21,21 @@ defmodule PhotoShuffle.FileSystemBehaviour do
               {:ok, [String.t()]} | {:error, term()}
 
   @doc """
+  Lists all image files in the given directory, with options.
+
+  Options:
+
+    * `:recursive` - Whether to include images in subdirectories (default: `false`)
+
+  This callback is optional. It is only needed to support the `:recursive` option of
+  `PhotoShuffle.process_images/3`.
+  """
+  @callback list_images(path :: String.t(), opts :: keyword()) ::
+              {:ok, [String.t()]} | {:error, term()}
+
+  @optional_callbacks list_images: 2
+
+  @doc """
   Checks if a file exists at the given path.
   """
   @callback file_exists?(path :: String.t()) :: boolean()

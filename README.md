@@ -4,13 +4,16 @@
 [![Documentation](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/photo_shuffle/)
 [![License](https://img.shields.io/hexpm/l/photo_shuffle.svg)](https://github.com/unaffiliatedstudios/photo_shuffle/blob/main/LICENSE)
 
-A lightweight Elixir library for managing and shuffling image collections with intelligent metadata generation. Perfect for portfolio sites, galleries, and any application that needs randomized image displays.
+A lightweight Elixir library that prepares collections of images for presentation. It finds image files, generates titles and URLs, attaches metadata your application defines, and shuffles the result.
+
+It suits any image collection: photography galleries, product catalogs, property listings, menus, travel sites, event albums or portfolios. Your application decides what an image represents. PhotoShuffle does not read or change image contents.
 
 ## Features
 
 - 🎲 **Random Shuffling** - Intelligently shuffle and select N images from collections
 - 📝 **Smart Titles** - Automatically generate human-readable titles from filenames
-- 📍 **Deterministic Locations** - Consistent location mapping via path hashing  
+- 🏷️ **Your Own Metadata** - Attach any data to each image with a function
+- 📍 **Optional Locations** - Stable assignment from a list you provide
 - 🔌 **Pluggable File Systems** - Behaviour-based design for easy mocking and testing
 - ⚡ **Zero Runtime Dependencies** - Lightweight with no external runtime deps
 - 📚 **Comprehensive Documentation** - Full ExDoc coverage with examples
@@ -22,7 +25,7 @@ Add `photo_shuffle` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:photo_shuffle, "~> 0.1.0"}
+    {:photo_shuffle, "~> 0.2.0"}
   ]
 end
 ```
@@ -31,18 +34,20 @@ end
 
 ```elixir
 # Process images from a directory
-{:ok, images} = PhotoShuffle.process_images("/path/to/images", "Windows")
+{:ok, images} = PhotoShuffle.process_images("/path/to/images", "Gallery")
 
 # Shuffle and select 6 random images  
 selected = PhotoShuffle.shuffle_images(images, 6)
 
 # Generate a title from a filename
-title = PhotoShuffle.generate_title("IMG_5366.jpg")
-# => "Professional Installation Project"
+title = PhotoShuffle.generate_title("morning-market.jpg")
+# => "Morning Market"
 
-# Get deterministic location for an image
-location = PhotoShuffle.smart_location("/path/to/IMG_5366.jpg", "Windows")
-# => "Denver"
+# Camera filenames describe nothing, so they get a default title
+PhotoShuffle.generate_title("IMG_5366.jpg")
+# => "Untitled"
+PhotoShuffle.generate_title("IMG_5366.jpg", default_title: "Gallery image")
+# => "Gallery image"
 ```
 
 ## Usage in Phoenix LiveView
@@ -54,7 +59,7 @@ defmodule MyAppWeb.GalleryLive do
   def mount(_params, _session, socket) do
     # Load and shuffle images
     path = Application.app_dir(:my_app, "priv/static/images/gallery")
-    {:ok, all_images} = PhotoShuffle.process_images(path, "Gallery")
+    {:ok, all_images} = PhotoShuffle.process_images(path, "Gallery", base_url: "/images/gallery")
     displayed_images = PhotoShuffle.shuffle_images(all_images, 8)
     
     {:ok, assign(socket, images: displayed_images, all_images: all_images)}
@@ -72,7 +77,7 @@ defmodule MyAppWeb.GalleryLive do
       <%= for image <- @images do %>
         <div class="relative">
           <img src={image.src} alt={image.title} />
-          <p>{image.title} - {image.location}</p>
+          <p>{image.title}</p>
         </div>
       <% end %>
     </div>
@@ -88,14 +93,50 @@ end
 # config/config.exs
 config :photo_shuffle,
   file_system: PhotoShuffle.FileSystem.Local,
-  locations: ["Denver", "Aurora", "Boulder", "Fort Collins"]
+  locations: ["Lisbon", "Porto", "Faro"]
 
 # config/test.exs  
 config :photo_shuffle,
   file_system: MyApp.PhotoShuffleFilesystemMock
 ```
 
+Both settings are optional. If you configure `:locations`, each image is assigned one of them. The
+choice is stable but arbitrary: it says nothing about where a photo was taken. Without
+`:locations`, every image's location is `nil`.
+
+`:locations` is read at runtime. `:file_system` is
+read at compile time, so it has no effect in `config/runtime.exs`. To choose a file system at
+runtime, pass the `:file_system` option to `process_images/3`.
+
+## Metadata
+
+Use `:metadata` to attach whatever your application knows about an image. The function receives
+the image's path relative to the scanned directory, and its result is stored in `image.metadata`:
+
+```elixir
+prices = %{"mug.jpg" => 12, "bowl.jpg" => 18}
+
+{:ok, images} =
+  PhotoShuffle.process_images("/path/to/products", "Ceramics",
+    metadata: fn relative_path -> %{price: prices[relative_path]} end
+  )
+```
+
+## Subdirectories
+
+Only the given directory is scanned by default. Pass `recursive: true` to include its
+subdirectories, which are kept in the image URLs:
+
+```elixir
+{:ok, images} = PhotoShuffle.process_images("/app/priv/static/images", "Gallery", recursive: true)
+# /app/priv/static/images/coast/sunset.jpg => "/images/coast/sunset.jpg"
+```
+
+If you scan directories separately, give each its own `:base_url`.
+
 ## Custom URL Builder
+
+Default URLs are percent-encoded. A custom builder's result is used as is.
 
 For custom path transformations:
 
@@ -110,7 +151,7 @@ end
 
 {:ok, images} = PhotoShuffle.process_images(
   "/app/priv/static/images",  
-  "Portfolio",
+  "Gallery",
   url_builder: url_builder
 )
 ```
@@ -142,8 +183,8 @@ end
 
 - `PhotoShuffle.process_images/3` - Load and process images from a directory
 - `PhotoShuffle.shuffle_images/2` - Randomly shuffle and select N images
-- `PhotoShuffle.generate_title/1` - Generate human-readable titles
-- `PhotoShuffle.smart_location/2` - Get deterministic locations
+- `PhotoShuffle.generate_title/2` - Generate human-readable titles
+- `PhotoShuffle.smart_location/2` - Assign one of your configured locations
 - `PhotoShuffle.hash_path/1` - Create consistent hashes for paths
 
 See [HexDocs](https://hexdocs.pm/photo_shuffle) for full API documentation.

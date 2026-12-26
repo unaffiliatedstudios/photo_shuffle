@@ -1,0 +1,88 @@
+# .github/workflows/ci.yml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Test (Elixir ${{matrix.elixir}} / OTP ${{matrix.otp}})
+    # ubuntu-latest has no OTP 25 build, which Elixir 1.14 needs
+    runs-on: ubuntu-24.04
+    env:
+      # Leaves out dev-only dependencies: ex_doc needs a newer Elixir than 1.14
+      MIX_ENV: test
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every supported Elixir version, each with an OTP version it supports
+        include:
+          - { elixir: '1.14', otp: '25' }
+          - { elixir: '1.15', otp: '26' }
+          - { elixir: '1.16', otp: '26' }
+          - { elixir: '1.17', otp: '27' }
+          - { elixir: '1.18', otp: '27' }
+          - { elixir: '1.19', otp: '28' }
+          - { elixir: '1.20', otp: '29' }
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ matrix.elixir }}
+          otp-version: ${{ matrix.otp }}
+
+      - name: Restore dependencies cache
+        uses: actions/cache@v6
+        with:
+          path: deps
+          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
+          restore-keys: ${{ runner.os }}-mix-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Check warnings
+        run: mix compile --warnings-as-errors
+
+      - name: Run tests
+        run: mix test
+
+  quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: '1.18'
+          otp-version: '27'
+
+      - name: Restore dependencies cache
+        uses: actions/cache@v6
+        with:
+          path: deps
+          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
+          restore-keys: ${{ runner.os }}-mix-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Check formatting
+        run: mix format --check-formatted
+
+      - name: Run Credo
+        run: mix credo --strict
+        continue-on-error: true  # Remove this once you're ready to enforce
+
+      - name: Check unused dependencies
+        run: mix deps.unlock --check-unused

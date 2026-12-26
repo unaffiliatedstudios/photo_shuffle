@@ -2,15 +2,16 @@ defmodule PhotoShuffle.Image do
   @moduledoc """
   Represents an image with its metadata.
 
-  This struct holds all information about a portfolio image including its path,
-  title, category, and location.
+  This struct holds all information about an image: its path, title and
+  category, plus optional metadata.
 
   ## Fields
 
     * `:src` - The path or URL to the image file
     * `:title` - A human-readable title for the image
-    * `:category` - The category this image belongs to (e.g., "Windows", "Exterior")
-    * `:location` - The location where the project was completed
+    * `:category` - The category this image belongs to (e.g., "Landscapes", "Desserts")
+    * `:location` - An optional location label, or `nil`
+    * `:metadata` - A map of anything else your application needs (default: `%{}`)
     * `:original_path` - The original filesystem path to the image
   """
 
@@ -20,7 +21,8 @@ defmodule PhotoShuffle.Image do
     :title,
     :category,
     :location,
-    :original_path
+    :original_path,
+    metadata: %{}
   ]
 
   @type t :: %__MODULE__{
@@ -28,7 +30,8 @@ defmodule PhotoShuffle.Image do
           title: String.t(),
           category: String.t(),
           location: String.t() | nil,
-          original_path: String.t() | nil
+          original_path: String.t() | nil,
+          metadata: map()
         }
 
   @doc """
@@ -37,16 +40,17 @@ defmodule PhotoShuffle.Image do
   ## Examples
 
       iex> PhotoShuffle.Image.new(
-      ...>   "/images/windows/IMG_5366.jpg",
-      ...>   "Window Installation",
-      ...>   "Windows"
+      ...>   "/images/travel/old-harbour.jpg",
+      ...>   "Old Harbour",
+      ...>   "Travel"
       ...> )
       %PhotoShuffle.Image{
-        src: "/images/windows/IMG_5366.jpg",
-        title: "Window Installation",
-        category: "Windows",
+        src: "/images/travel/old-harbour.jpg",
+        title: "Old Harbour",
+        category: "Travel",
         location: nil,
-        original_path: nil
+        original_path: nil,
+        metadata: %{}
       }
 
   """
@@ -57,7 +61,8 @@ defmodule PhotoShuffle.Image do
       title: title,
       category: category,
       location: Keyword.get(opts, :location),
-      original_path: Keyword.get(opts, :original_path)
+      original_path: Keyword.get(opts, :original_path),
+      metadata: Keyword.get(opts, :metadata, %{})
     }
   end
 
@@ -71,7 +76,8 @@ defmodule PhotoShuffle.Image do
       title: image.title,
       category: image.category,
       location: image.location,
-      original_path: image.original_path
+      original_path: image.original_path,
+      metadata: image.metadata
     }
   end
 end
