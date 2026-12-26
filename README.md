@@ -122,6 +122,73 @@ prices = %{"mug.jpg" => 12, "bowl.jpg" => 18}
   )
 ```
 
+### Using EXIF data
+
+PhotoShuffle does not read image contents, but you can combine `:metadata` with an EXIF library.
+This example uses [`erlang_exif`](https://hex.pm/packages/erlang_exif), which reads JPEG files. Add
+it to your own dependencies:
+
+```elixir
+{:erlang_exif, "~> 3.1"}
+```
+
+Then add a module that picks the values you need:
+
+```elixir
+defmodule MyApp.PhotoExif do
+  def read(path) do
+    case :erlang_exif.read(path, :maps) do
+      {:ok, exif} -> %{taken_at: exif[:date_time_original], coordinates: coordinates(exif)}
+      {:error, _reason} -> %{taken_at: nil, coordinates: nil}
+    end
+  end
+
+  defp coordinates(%{
+         gps_latitude: latitude,
+         gps_latitude_ref: latitude_ref,
+         gps_longitude: longitude,
+         gps_longitude_ref: longitude_ref
+       }) do
+    with {:ok, latitude} <- decimal(latitude, latitude_ref),
+         {:ok, longitude} <- decimal(longitude, longitude_ref) do
+      {latitude, longitude}
+    end
+  end
+
+  defp coordinates(_exif), do: nil
+
+  # Converts degrees, minutes and seconds. South and west are negative.
+  defp decimal([{:ratio, d, dd}, {:ratio, m, md}, {:ratio, s, sd}], <<ref, _rest::binary>>)
+       when dd > 0 and md > 0 and sd > 0 do
+    degrees = d / dd + m / md / 60 + s / sd / 3600
+    {:ok, Float.round(if(ref in [?S, ?W], do: -degrees, else: degrees), 6)}
+  end
+
+  defp decimal(_dms, _ref), do: nil
+end
+```
+
+The `:metadata` function receives a relative path, so join it to the scanned directory:
+
+```elixir
+dir = "/path/to/images"
+
+{:ok, images} =
+  PhotoShuffle.process_images(dir, "Travel",
+    metadata: fn relative_path -> MyApp.PhotoExif.read(Path.join(dir, relative_path)) end
+  )
+
+# image.metadata
+# => %{taken_at: "2026:06:01 10:00:00", coordinates: {39.7392, -104.9903}}
+```
+
+Images without EXIF data get `nil` values.
+
+> **Privacy:** GPS coordinates can reveal where someone lives. Leave `coordinates` out unless you need
+> them, and check before showing them publicly. `PhotoShuffle.Image.to_map/1` includes metadata, so
+> they also end up in any JSON you build from it. Not displaying coordinates does not remove them
+> from the image files you serve.
+
 ## Subdirectories
 
 Only the given directory is scanned by default. Pass `recursive: true` to include its
